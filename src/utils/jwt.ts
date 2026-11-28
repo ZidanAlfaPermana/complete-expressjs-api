@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import { config } from "../config/env.config";
+import type { StringValue } from "ms";
 
 export interface JwtPayload {
     id: number;
@@ -18,7 +19,7 @@ export function verifikasiToken(token: string): JwtPayload {
 }
 
 export function buatAccessToken(payload: JwtPayload): string {
-    return jwt.sign(payload, config.jwt.secret, { expiresIn: config.jwt.expiresIn as any });
+    return jwt.sign(payload, config.jwt.secret, { expiresIn: config.jwt.accessExpiresIn as StringValue });
 }
 
 export function buatRefreshToken(payload: JwtPayload): string {

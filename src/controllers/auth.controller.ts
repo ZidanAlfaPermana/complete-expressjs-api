@@ -1,11 +1,12 @@
 import { asyncHandler } from "../utils/asyncHandler";
 import {response} from "../utils";
-import {UnauthorizedError} from "../utils/AppError";
-import {RegisterDto} from "../dto/auth.dto";
+import {AppError, UnauthorizedError} from "../utils/AppError";
+import {LoginDto, RegisterDto} from "../dto/auth.dto";
 import {ambilDto} from "../middlewares/validasi.middleware";
 import {dibuat} from "../utils/response";
 import {AuthService} from "../services/auth.service";
 import {PesertaRepository, RefreshTokenRepository} from "../repositories";
+import { NAMA_COOKIE_REFRESH, hapusCookieRefresh, setCookieRefresh } from "../utils/cookie";
 
 const authService = new AuthService(
     new PesertaRepository(),
@@ -19,36 +20,28 @@ export const register = asyncHandler(async (req, res) => {
 });
 
 export const login = asyncHandler(async (req, res) => {
-    const data = await authService.login(req.body);
+    const { accessToken, refreshToken, peserta } = await authService.login(ambilDto<LoginDto>(req, "body"));
 
-    if (!data) {
-        response.gagal(res, data, [], 401);
-        return;
-    }
-
-    response.sukses(res, data, "Login berhasil");
+    setCookieRefresh(res, refreshToken);
+    response.sukses(res, { accessToken, peserta }, "Login berhasil");
 });
 
 export const logout = asyncHandler(async (req, res) => {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-        throw new UnauthorizedError("Token tidak ditemukan");
+    const token: unknown = req.cookies?.[NAMA_COOKIE_REFRESH];
+    if (typeof token === "string" && token !== "") {
+        await authService.logout(token);
     }
 
-    const token = authHeader.split(" ")[1];
-    await authService.logout(token);
+    hapusCookieRefresh(res);
     res.status(204).send();
 })
 
 export const refresh = asyncHandler(async (req, res) => {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-        throw new UnauthorizedError("Token tidak ditemukan");
+    const token: unknown = req.cookies?.[NAMA_COOKIE_REFRESH];
+    if (typeof token !== "string" || token === "") {
+        throw new UnauthorizedError("Sesi tidak ditemukan, silakan login");
     }
 
-    const token = authHeader.split(" ")[1];
-    const refresh = await authService.refresh(token);
-    response.sukses(res, refresh, "Refresh Token berhasil", 200);
+    const hasil = await authService.refresh(token);
+    response.sukses(res, hasil, "Token diperbarui");
 })

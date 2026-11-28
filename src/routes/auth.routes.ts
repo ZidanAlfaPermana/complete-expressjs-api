@@ -59,6 +59,14 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/LoginResponse'
+ *         headers:
+ *           X-Request-Id:
+ *             $ref: '#/components/headers/XRequestId'
+ *           Set-Cookie:
+ *             description: Cookie refreshToken (HttpOnly, SameSite=Strict, Path=/api/v1, 7 hari)
+ *             schema:
+ *               type: string
+ *               example: refreshToken=eyJ...; Path=/api/v1; HttpOnly; SameSite=Strict
  *       '422':
  *         $ref: '#/components/responses/ValidationError'
  *       '429':
@@ -71,42 +79,32 @@ const router = Router();
  * /refresh:
  *   post:
  *     tags: [Auth]
- *     summary: Refresh Token akses untuk api
- *     description: |
- *       Menukar refresh token dengan access token baru. Kirim refresh token
- *       lewat header Authorization (Bearer), bukan lewat body.
- *       Access token berlaku 15 menit, refresh token berlaku 7 hari.
+ *     summary: Tukar cookie refresh token dengan access token baru
  *     security:
- *       - refreshAuth: []
+ *       - cookieAuth: []
  *     responses:
  *       '200':
- *         description: Refresh Token berhasil
+ *         description: Token baru berhasil dibuat
+ *         headers:
+ *           X-Request-Id:
+ *             $ref: '#/components/headers/XRequestId'
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/RefreshResponse'
  *       '401':
  *         $ref: '#/components/responses/Unauthorized'
- *
  * /logout:
  *   post:
  *     tags: [Auth]
- *     summary: Logout akun yang sedang login
+ *     summary: Logout, cabut refresh token, dan hapus cookie
  *     description: |
- *       Mengakhiri sesi dengan mencabut refresh token yang dikirim lewat
- *       header Authorization (Bearer). Setelah logout, refresh token itu
- *       tidak bisa lagi ditukar dengan access token baru.
- *     security:
- *       - bearerAuth: []
+ *       Tidak membutuhkan login. Jika cookie refreshToken ada, token dicabut di server.
+ *       Cookie selalu dihapus dan respons selalu 204 (idempoten).
+ *     security: []
  *     responses:
  *       '204':
- *         description: Logout akun berhasil
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/PesanResponse'
- *       '401':
- *         $ref: '#/components/responses/Unauthorized'
+ *         description: Logout berhasil dan cookie refreshToken dihapus
  */
 
 // src/routes/auth.routes.ts

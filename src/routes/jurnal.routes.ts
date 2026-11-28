@@ -13,9 +13,12 @@ const router = Router();
  *     tags: [Jurnal]
  *     summary: Daftar jurnal milik pengguna yang sedang login
  *     description: |
- *       Mengembalikan semua jurnal milik pengguna yang sedang login.
- *       Identitas diambil dari token. Response memuat jumlah total
- *       jurnal dan tidak memakai pagination.
+ *       Mengembalikan jurnal milik pengguna yang sedang login dengan pagination dan pengurutan.
+ *       Identitas diambil dari token, jadi parameter pesertaId diabaikan.
+ *     parameters:
+ *       - $ref: '#/components/parameters/Page'
+ *       - $ref: '#/components/parameters/Limit'
+ *       - $ref: '#/components/parameters/Order'
  *     responses:
  *       '200':
  *         description: Berhasil
@@ -25,9 +28,11 @@ const router = Router();
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/JurnalListTotalResponse'
+ *               $ref: '#/components/schemas/JurnalListResponse'
  *       '401':
  *         $ref: '#/components/responses/Unauthorized'
+ *       '422':
+ *         $ref: '#/components/responses/ValidationError'
  * /jurnal/peserta:
  *   get:
  *     tags: [Jurnal]
@@ -348,7 +353,7 @@ const router = Router();
 
 router.use(AuthMiddleware.authGuard);
 
-router.get("/me", AuthMiddleware.authGuard, RoleMiddleware.requireRole("mentor", "peserta"), JurnalController.getJurnalSaya);
+router.get("/me", AuthMiddleware.authGuard, RoleMiddleware.requireRole("mentor", "peserta"), ValidationMiddleware.validasi(ListJurnalQueryDto, "query"), JurnalController.getJurnalSaya);
 router.get("/", AuthMiddleware.authGuard, RoleMiddleware.requireRole("mentor"), ValidationMiddleware.validasi(ListJurnalQueryDto, "query"), JurnalController.getSemuaJurnal);
 router.get("/peserta", AuthMiddleware.authGuard, RoleMiddleware.requireRole("mentor"), JurnalController.getJurnalDenganPeserta);
 

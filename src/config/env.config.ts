@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import type { StringValue } from "ms";
 
 dotenv.config();
 
@@ -32,6 +33,7 @@ export const config = {
         expiresIn: wajibAda("JWT_EXPIRES_IN"),
         refreshExpiresIn: wajibAda("JWT_REFRESH_EXPIRES_IN"),
         refreshSecret: wajibAda("JWT_REFRESH_SECRET"),
+        accessExpiresIn: opsional("JWT_ACCESS_EXPIRES_IN", "15m"),
     },
     cors: {
         origins: opsional("CORS_ORIGINS", "http://localhost:5173").split(","),
@@ -40,6 +42,9 @@ export const config = {
         // Dokumentasi aktif di development, MATI di production kecuali sengaja dinyalakan
         enabled:
             opsional("DOCS_ENABLED", process.env.NODE_ENV === "production" ? "false" : "true") === "true",
+    },
+    cookie: {
+        secure: opsional("COOKIE_SECURE", process.env.NODE_ENV === "production" ? "true" : "false") === "true",
     },
 } as const;
 

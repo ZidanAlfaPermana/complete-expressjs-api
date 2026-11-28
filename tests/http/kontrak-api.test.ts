@@ -205,7 +205,7 @@ describe("Response DTO", () => {
 
         expect(res.status).toBe(200);
         console.log(JSON.stringify(res.body));
-        expect(res.body.dataBersih).not.toHaveProperty("password");
+        expect(res.body.data).not.toHaveProperty("password");
         expect(JSON.stringify(res.body)).not.toContain("HASH_RAHASIA");
     });
 });

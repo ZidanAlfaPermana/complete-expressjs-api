@@ -10,11 +10,11 @@ export const components = {
             bearerFormat: "JWT",
             description: "Tempel access token dari POST /login atau POST /refresh (tanpa kata Bearer).",
         },
-        refreshAuth: {
-            type: "http",
-            scheme: "bearer",
-            bearerFormat: "JWT",
-            description: "Tempel refresh token dari POST /auth/login (tanpa kata Bearer).",
+        cookieAuth: {
+            type: "apiKey",
+            in: "cookie",
+            name: "refreshToken",
+            description: "Refresh token dikirim browser otomatis sebagai cookie httpOnly setelah login.",
         },
     },
 
@@ -284,10 +284,9 @@ export const components = {
         JurnalAndPesertaResponse: bungkusSukses(ref("JurnalAndPeserta")),
         LoginResponse: bungkusSukses({
             type: "object",
-            required: ["accessToken", "refreshToken", "peserta"],
+            required: ["accessToken", "peserta"],
             properties: {
                 accessToken: { type: "string", description: "Berlaku 15 menit" },
-                refreshToken: { type: "string", description: "Berlaku 7 hari, tukarkan di /refresh" },
                 peserta: ref("Peserta"),
             },
         }),

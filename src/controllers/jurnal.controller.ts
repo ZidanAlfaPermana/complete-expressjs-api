@@ -41,11 +41,12 @@ export const getSemuaJurnal = asyncHandler(async (req: Request, res: Response) =
 });
 
 export const getJurnalSaya = asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.user!.id;
+    const query = ambilDto<ListJurnalQueryDto>(req, "query");
 
-    const data = await jurnalService.getJurnalByPesertaId(userId);
-
-    response.suksesDenganTotal(res, data);
+    const { data, total } = await jurnalService.getSemuaJurnal(query, {
+        pesertaId: req.user!.id,
+    });
+    response.suksesDenganMeta(res, serialisasi(JurnalResponseDto, data), buatMeta(query.page, query.limit, total));
 });
 
 export const getJurnalById = asyncHandler(async (req: Request, res: Response) => {

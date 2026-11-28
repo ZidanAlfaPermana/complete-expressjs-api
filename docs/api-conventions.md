@@ -40,3 +40,21 @@
 10. Response DTO
    - Response peserta dan jurnal wajib lewat PesertaResponseDto / JurnalResponseDto.
   - Hanya field yang diberi @Expose() yang keluar. Password tidak pernah dikirim.
+
+## Perubahan yang Mematahkan Klien
+
+### Refresh token pindah ke cookie httpOnly
+
+**Yang berubah**
+- Respons login tidak lagi memuat `refreshToken` di body. Token dikirim lewat header `Set-Cookie` (HttpOnly, SameSite=Strict, Path=/api/v1, 7 hari).
+- `/refresh` dan `/logout` membaca refresh token dari cookie, tidak lagi dari header Authorization.
+- `/logout` selalu menjawab 204 dan menghapus cookie.
+
+**Kenapa**
+Refresh token berumur 7 hari adalah kunci yang paling berharga. Di localStorage ia bisa dicuri lewat XSS dan dipakai dari mana saja. Di cookie httpOnly, skrip tidak bisa membacanya.
+
+**Jika sudah ada klien produksi**
+- Rilis sebagai versi baru (`/api/v2`) atau masa transisi: untuk sementara `/refresh` menerima kedua cara (cookie dan header) dengan header `Deprecation` dan `Sunset` di respons lama.
+- Umumkan tanggal penghapusan cara lama kepada pemilik klien dan beri waktu migrasi.
+- Hapus dukungan cara lama setelah tanggal tersebut.
+- Karena belum ada klien produksi, perubahan ini dilakukan langsung di v1 dan dicatat di sini.

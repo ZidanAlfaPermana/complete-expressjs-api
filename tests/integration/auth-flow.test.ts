@@ -2,7 +2,7 @@
 import request from "supertest";
 import { app } from "../../src/app";
 import { AppDataSource } from "../../src/config/database.config";
-import { Peserta } from "../../src/entities/Peserta.entity";
+import { Peserta } from "../../src/entities";
 import { bersihkanDatabase } from "../helpers/db";
 
 describe("Alur autentikasi lengkap (database sungguhan)", () => {
@@ -30,20 +30,20 @@ describe("Alur autentikasi lengkap (database sungguhan)", () => {
     it("register, login, akses /me, tolak mass assignment, refresh, logout, refresh ditolak", async () => {
         const reg = await request(app).post("/api/v1/register").send(akun);
         expect(reg.status).toBe(201);
-        expect(reg.body.dataBersih).not.toHaveProperty("password");
+        expect(reg.body.data).not.toHaveProperty("password");
 
         const login = await request(app)
             .post("/api/v1/login")
             .send({ email: akun.email, password: akun.password });
         expect(login.status).toBe(200);
-        const { accessToken, refreshToken } = login.body.dataBersih;
+        const { accessToken, refreshToken } = login.body.data;
         console.log("login:", login.body);
         expect(accessToken).toEqual(expect.any(String));
 
         const me = await request(app).get("/api/v1/peserta/me").set("Authorization", `Bearer ${accessToken}`);
         expect(me.status).toBe(200);
-        expect(me.body.dataBersih.email).toBe(akun.email);
-        expect(me.body.dataBersih).not.toHaveProperty("password");
+        expect(me.body.data.email).toBe(akun.email);
+        expect(me.body.data).not.toHaveProperty("password");
 
         const nakal = await request(app)
             .patch("/api/v1/peserta/me")
@@ -53,22 +53,26 @@ describe("Alur autentikasi lengkap (database sungguhan)", () => {
         const dariDb = await AppDataSource.getRepository(Peserta).findOneByOrFail({ email: akun.email });
         expect(dariDb.role).toBe("peserta");
 
+        const cookieRefresh = String(login.headers["set-cookie"]).split(";")[0];
+        console.log("cookie:", cookieRefresh);
+
         const refresh = await request(app)
             .post("/api/v1/refresh")
-            .set("Authorization", `Bearer ${refreshToken}`);
+            .set("Cookie", cookieRefresh);
+        console.log(refresh.status, refresh.body);
         expect(refresh.status).toBe(200);
-        expect(refresh.body.dataBersih.accessToken).toEqual(expect.any(String));
+        expect(refresh.body.data.accessToken).toEqual(expect.any(String));
 
         const logout = await request(app)
             .post("/api/v1/logout")
-            .set("Authorization", `Bearer ${refreshToken}`);
-        expect([200, 204]).toContain(logout.status);
+            .set("Cookie", cookieRefresh);
+        expect(logout.status).toBe(204);
 
-        const refreshLagi = await request(app)
+        const lagi = await request(app)
             .post("/api/v1/refresh")
-            .set("Authorization", `Bearer ${refreshToken}`);
-        expect(refreshLagi.status).toBe(401);
-        expect(refreshLagi.body.error.pesan).toBe("Refresh token tidak dikenali atau sudah dicabut");
+            .set("Cookie", cookieRefresh);
+        expect(lagi.status).toBe(401);
+        expect(lagi.body.error.pesan).toBe("Refresh token tidak dikenali atau sudah dicabut");
     });
 
     it("menolak email duplikat walau beda huruf besar dan spasi (409)", async () => {
@@ -89,5 +93,16 @@ describe("Alur autentikasi lengkap (database sungguhan)", () => {
         ]);
 
         expect([a.status, b.status].sort()).toEqual([201, 409]);
+    });
+
+    it("refresh tanpa cookie ditolak 401", async () => {
+        const res = await request(app).post("/api/v1/refresh");
+        expect(res.status).toBe(401);
+        expect(res.body.error.kode).toBe("UNAUTHORIZED");
+    });
+
+    it("logout tanpa cookie tetap 204", async () => {
+        const res = await request(app).post("/api/v1/logout");
+        expect(res.status).toBe(204);
     });
 });

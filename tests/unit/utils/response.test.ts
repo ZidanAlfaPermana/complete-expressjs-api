@@ -1,7 +1,7 @@
 import { Response } from "express";
 import * as response from "../../../src/utils/response";
 
-const KUNCI_DATA = "dataBersih";
+const KUNCI_DATA = "data";
 
 function buatMockRes(): Response {
     const res = { status: jest.fn(), json: jest.fn() } as unknown as Response;

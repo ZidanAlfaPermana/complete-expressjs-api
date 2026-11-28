@@ -11,6 +11,7 @@ import {config} from "./config/env.config";
 import express from "express";
 import swaggerUi from "swagger-ui-express";
 import { spec } from "./docs/swagger";
+import cookieParser from "cookie-parser";
 
 export const app: Application = express();
 
@@ -41,6 +42,7 @@ app.use(cors({
     credentials: true,
 }));
 app.use(express.json({ limit: "1mb" }));             // 3. batasi ukuran body
+app.use(cookieParser());
 app.use(requestLogger);                              // 4. log request
 app.use("/api/v1", healthRoutes);
 app.use("/api/v1", routes);                             // 5. route aplikasi
