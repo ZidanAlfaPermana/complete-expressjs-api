@@ -234,6 +234,7 @@ export const components = {
                 kegiatan: { type: "string", minLength: 10, maxLength: 2000 },
                 hambatan: { type: "string", maxLength: 2000 },
                 linkCommit: { type: "string", format: "uri" },
+                rencanaBesok: { type: "string", minLength: 10, maxLength: 2000 },
                 lampiran: { type: "array", maxItems: 5, items: ref("Lampiran") },
             },
         },

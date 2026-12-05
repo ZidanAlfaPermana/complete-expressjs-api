@@ -41,11 +41,11 @@
         "bearerFormat": "JWT",
         "description": "Tempel access token dari POST /login atau POST /refresh (tanpa kata Bearer)."
       },
-      "refreshAuth": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "JWT",
-        "description": "Tempel refresh token dari POST /auth/login (tanpa kata Bearer)."
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "refreshToken",
+        "description": "Refresh token dikirim browser otomatis sebagai cookie httpOnly setelah login."
       }
     },
     "parameters": {
@@ -704,6 +704,11 @@
             "type": "string",
             "format": "uri"
           },
+          "rencanaBesok": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000
+          },
           "lampiran": {
             "type": "array",
             "maxItems": 5,
@@ -930,17 +935,12 @@
             "type": "object",
             "required": [
               "accessToken",
-              "refreshToken",
               "peserta"
             ],
             "properties": {
               "accessToken": {
                 "type": "string",
                 "description": "Berlaku 15 menit"
-              },
-              "refreshToken": {
-                "type": "string",
-                "description": "Berlaku 7 hari, tukarkan di /refresh"
               },
               "peserta": {
                 "$ref": "#/components/schemas/Peserta"
@@ -1849,7 +1849,18 @@
           "Jurnal"
         ],
         "summary": "Daftar jurnal milik pengguna yang sedang login",
-        "description": "Mengembalikan semua jurnal milik pengguna yang sedang login.\nIdentitas diambil dari token. Response memuat jumlah total\njurnal dan tidak memakai pagination.\n",
+        "description": "Mengembalikan jurnal milik pengguna yang sedang login dengan pagination dan pengurutan.\nIdentitas diambil dari token, jadi parameter pesertaId diabaikan.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Order"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Berhasil",
@@ -1861,13 +1872,16 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JurnalListTotalResponse"
+                  "$ref": "#/components/schemas/JurnalListResponse"
                 }
               }
             }
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
           }
         }
       }
@@ -2545,6 +2559,18 @@
                   "$ref": "#/components/schemas/LoginResponse"
                 }
               }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              },
+              "Set-Cookie": {
+                "description": "Cookie refreshToken (HttpOnly, SameSite=Strict, Path=/api/v1, 7 hari)",
+                "schema": {
+                  "type": "string",
+                  "example": "refreshToken=eyJ...; Path=/api/v1; HttpOnly; SameSite=Strict"
+                }
+              }
             }
           },
           "400": {
@@ -2567,16 +2593,20 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Refresh Token akses untuk api",
-        "description": "Menukar refresh token dengan access token baru. Kirim refresh token\nlewat header Authorization (Bearer), bukan lewat body.\nAccess token berlaku 15 menit, refresh token berlaku 7 hari.\n",
+        "summary": "Tukar cookie refresh token dengan access token baru",
         "security": [
           {
-            "refreshAuth": []
+            "cookieAuth": []
           }
         ],
         "responses": {
           "200": {
-            "description": "Refresh Token berhasil",
+            "description": "Token baru berhasil dibuat",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2596,26 +2626,12 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Logout akun yang sedang login",
-        "description": "Mengakhiri sesi dengan mencabut refresh token yang dikirim lewat\nheader Authorization (Bearer). Setelah logout, refresh token itu\ntidak bisa lagi ditukar dengan access token baru.\n",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "summary": "Logout, cabut refresh token, dan hapus cookie",
+        "description": "Tidak membutuhkan login. Jika cookie refreshToken ada, token dicabut di server.\nCookie selalu dihapus dan respons selalu 204 (idempoten).\n",
+        "security": [],
         "responses": {
           "204": {
-            "description": "Logout akun berhasil",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PesanResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
+            "description": "Logout berhasil dan cookie refreshToken dihapus"
           }
         }
       }
