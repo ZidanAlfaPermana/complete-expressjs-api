@@ -20,7 +20,9 @@ export class JurnalService {
     ) {}
 
     async getSemuaJurnal(lq: ListQuery, filter: JurnalFilter) {
-        const where = filter as FindOptionsWhere<JurnalHarian>;
+        const where = Object.fromEntries(
+            Object.entries(filter).filter(([, v]) => v !== undefined)
+        ) as FindOptionsWhere<JurnalHarian>;
 
         const sortBy = SORT_JURNAL.find(k => k === lq.sortBy) ?? "createdAt";
         const order = { [sortBy]: lq.order ?? "DESC" } as FindOptionsOrder<JurnalHarian>;
