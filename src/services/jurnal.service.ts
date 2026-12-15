@@ -1,4 +1,4 @@
-import { FindOptionsOrder, FindOptionsWhere, Repository } from "typeorm";
+import { FindOptionsOrder, FindOptionsWhere, Repository, LessThanOrEqual, MoreThanOrEqual, Between } from "typeorm";
 import { JurnalHarian, Mentor, Peserta } from "../entities";
 import { JurnalFilter } from "../repositories/jurnal.repository";
 import { ListQuery } from "../utils/pagination";
@@ -20,9 +20,31 @@ export class JurnalService {
     ) {}
 
     async getSemuaJurnal(lq: ListQuery, filter: JurnalFilter) {
+        const { from, to, ...kolomLain } = filter as JurnalFilter & {
+            from?: string | Date;
+            to?: string | Date;
+        };
+
         const where = Object.fromEntries(
-            Object.entries(filter).filter(([, v]) => v !== undefined)
+            Object.entries(kolomLain).filter(([, v]) => v !== undefined)
         ) as FindOptionsWhere<JurnalHarian>;
+
+        const awal = from ? new Date(from) : undefined;
+        if (awal && !Number.isNaN(awal.getTime())) awal.setHours(0, 0, 0, 0);
+
+        const akhir = to ? new Date(to) : undefined;
+        if (akhir && !Number.isNaN(akhir.getTime())) akhir.setHours(23, 59, 59, 999);
+
+        const awalValid = awal && !Number.isNaN(awal.getTime()) ? awal : undefined;
+        const akhirValid = akhir && !Number.isNaN(akhir.getTime()) ? akhir : undefined;
+
+        if (awalValid && akhirValid) {
+            where.createdAt = Between(awalValid, akhirValid);
+        } else if (awalValid) {
+            where.createdAt = MoreThanOrEqual(awalValid);
+        } else if (akhirValid) {
+            where.createdAt = LessThanOrEqual(akhirValid);
+        }
 
         const sortBy = SORT_JURNAL.find(k => k === lq.sortBy) ?? "createdAt";
         const order = { [sortBy]: lq.order ?? "DESC" } as FindOptionsOrder<JurnalHarian>;
