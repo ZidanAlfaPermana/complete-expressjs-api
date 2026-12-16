@@ -36,6 +36,7 @@ describe("auth dengan cookie httpOnly", () => {
         const agent = request.agent(app);
 
         const login = await agent.post("/api/v1/login").send({ email, password });
+        console.log(login.status, login.headers["set-cookie"]);
         expect(login.body).toHaveProperty("data.accessToken");
         expect(login.body).not.toHaveProperty("dataBersih");
         expect(login.status).toBe(200);
@@ -44,7 +45,12 @@ describe("auth dengan cookie httpOnly", () => {
         expect(String(login.headers["set-cookie"])).toMatch(/SameSite=Strict/i);
 
         const refresh = await agent.post("/api/v1/refresh");
+        console.log("lewat agent:", refresh.status);
         expect(refresh.status).toBe(200);
+
+        const cookieAsli = login.headers["set-cookie"];
+        const manual = await request(app).post("/api/v1/refresh").set("Cookie", cookieAsli);
+        console.log("lewat header manual:", manual.status);
 
         await agent.post("/api/v1/logout");
 

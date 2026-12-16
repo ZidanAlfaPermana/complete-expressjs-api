@@ -19,14 +19,6 @@ describe("Alur autentikasi lengkap (database sungguhan)", () => {
         await AppDataSource.runMigrations();
     });
 
-    beforeEach(async () => {
-        await bersihkanDatabase();
-    });
-
-    afterAll(async () => {
-        await AppDataSource.destroy();
-    });
-
     it("register, login, akses /me, tolak mass assignment, refresh, logout, refresh ditolak", async () => {
         const reg = await request(app).post("/api/v1/register").send(akun);
         expect(reg.status).toBe(201);
@@ -104,5 +96,13 @@ describe("Alur autentikasi lengkap (database sungguhan)", () => {
     it("logout tanpa cookie tetap 204", async () => {
         const res = await request(app).post("/api/v1/logout");
         expect(res.status).toBe(204);
+    });
+
+    beforeEach(async () => {
+        await bersihkanDatabase();
+    });
+
+    afterAll(async () => {
+        await AppDataSource.destroy();
     });
 });
