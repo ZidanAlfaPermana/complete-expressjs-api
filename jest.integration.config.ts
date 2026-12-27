@@ -8,6 +8,7 @@ const config: Config = {
     setupFiles: ["<rootDir>/tests/integration/setup.ts"],
     coverageThreshold: undefined,
     testTimeout: 30000,
+    maxWorkers: 1,
 };
 
 export default config;
