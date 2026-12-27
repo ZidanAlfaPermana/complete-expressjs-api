@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { DataSource } from "typeorm";
 import { config } from "./env.config";
 import {Peserta, JurnalHarian, Mentor, Skill, RefreshToken} from "../entities";
+import path from "path";
 
 export const AppDataSource = new DataSource({
     type: "postgres",
@@ -13,5 +14,5 @@ export const AppDataSource = new DataSource({
     synchronize: false,
     logging: config.app.env === "development",
     entities: [Peserta, JurnalHarian, Mentor, Skill, RefreshToken],
-    migrations: ["src/migrations/**/*.ts"],
+    migrations: [path.join(__dirname, "..", "migrations", "*.{ts,js}")],
 });

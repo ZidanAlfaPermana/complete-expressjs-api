@@ -7,13 +7,17 @@ import {Application} from "express";
 import healthRoutes from "./routes/health.routes";
 import routes from "./routes";
 import {errorHandler, notFoundHandler} from "./middlewares/error.middleware";
-import {config} from "./config/env.config";
+import {config, isProd} from "./config/env.config";
 import express from "express";
 import swaggerUi from "swagger-ui-express";
 import { spec } from "./docs/swagger";
 import cookieParser from "cookie-parser";
 
 export const app: Application = express();
+
+if (isProd) {
+    app.set("trust proxy", 1);
+}
 
 app.use(requestId);                                  // 1. beri ID dulu, supaya semua log punya ID
 if (config.docs.enabled) {
